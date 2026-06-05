@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ค้นหานิติบุคคล | กรมพัฒนาธุรกิจการค้า</title>
+<meta name="description" content="ระบบค้นหาข้อมูลนิติบุคคลจากกรมพัฒนาธุรกิจการค้า 1,019,360 บริษัท">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
+
+<!-- Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #1B3A6B;
+  --primary-light: #2952A3;
+  --primary-xlight: #EBF0FA;
+  --active: #1B6B2E;
+  --active-bg: #E8F5E9;
+  --warning: #7B4900;
+  --warning-bg: #FFF8E1;
+  --danger: #B71C1C;
+  --danger-bg: #FFEBEE;
+  --medium: #4A5568;
+  --medium-bg: #F7FAFC;
+  --bg: #F4F6FA;
+  --card: #FFFFFF;
+  --border: #D1D9E6;
+  --text: #1A202C;
+  --text-muted: #718096;
+  --shadow: 0 2px 8px rgba(27,58,107,.10);
+  --shadow-md: 0 4px 20px rgba(27,58,107,.15);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+html, body { height: 100%; }
+body {
+  font-family: 'Sarabun', 'Noto Sans Thai', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { text-decoration: none; color: var(--primary); }
+button { cursor: pointer; border: none; outline: none; font-family: inherit; }
+input, select, textarea { font-family: inherit; font-size: 15px; }
+
+/* ============================================================
+   CONFIG BANNER
+   ============================================================ */
+#config-banner {
+  background: #FFF3CD;
+  border-bottom: 2px solid #FFC107;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #5D4037;
+  display: none;
+}
+#config-banner strong { color: #B71C1C; }
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.header {
+  background: linear-gradient(135deg, #1B3A6B 0%, #2952A3 100%);
+  color: #fff;
+  padding: 0 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+}
+.header-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.header-logo {
+  width: 44px;
+  height: 44px;
+  background: rgba(255,255,255,.15);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.header-titles { flex: 1; min-width: 0; }
+.header-title { font-size: 16px; font-weight: 700; line-height: 1.2; }
+.header-subtitle { font-size: 11px; opacity: .7; margin-top: 1px; }
+.header-badge {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   SEARCH BOX
+   ============================================================ */
+.search-section {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  position: sticky;
+  top: 65px;
+  z-index: 90;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.search-section-inner { max-width: 960px; margin: 0 auto; }
+
+.search-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.search-tabs::-webkit-scrollbar { display: none; }
+.search-tab {
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--bg);
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: all .2s;
+  border: 1.5px solid transparent;
+}
+.search-tab.active {
+  background: var(--primary-xlight);
+  color: var(--primary);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search-input-wrap { flex: 1; position: relative; }
+.search-input {
+  width: 100%;
+  padding: 11px 42px 11px 14px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color .2s;
+}
+.search-input:focus { outline: none; border-color: var(--primary); background: #fff; }
+.search-clear {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  padding: 2px;
+  display: none;
+}
+.search-btn {
+  padding: 11px 20px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.search-btn:hover { background: var(--primary-light); }
+.search-btn:active { background: #142d56; }
+
+/* Filter row */
+.filter-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.filter-select {
+  padding: 6px 28px 6px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23718096'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  cursor: pointer;
+}
+.filter-select:focus { outline: none; border-color: var(--primary); }
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+.main { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+/* ============================================================
+   HOME / EMPTY STATE
+   ============================================================ */
+.home-state {
+  text-align: center;
+  padding: 40px 20px;
+}
+.home-icon { font-size: 64px; margin-bottom: 16px; }
+.home-title { font-size: 20px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+.home-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; }
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto 28px;
+}
+.home-stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+}
+.home-stat-num { font-size: 20px; font-weight: 800; color: var(--primary); }
+.home-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.quick-searches { margin-top: 8px; }
+.quick-label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.quick-chip {
+  padding: 6px 14px;
+  background: var(--primary-xlight);
+  color: var(--primary);
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #C5D5F5;
+  transition: all .2s;
+}
+.quick-chip:hover { background: var(--primary); color: #fff; }
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+.results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.results-count { font-size: 14px; color: var(--text-muted); }
+.results-count strong { color: var(--text); font-weight: 700; }
+
+.company-list { display: flex; flex-direction: column; gap: 10px; }
+
+.company-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+.company-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--border);
+  transition: background .2s;
+}
+.company-card:hover { border-color: var(--primary); box-shadow: var(--shadow); transform: translateY(-1px); }
+.company-card:hover::before { background: var(--primary); }
+.company-card:active { transform: translateY(0); }
+
+.card-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.card-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+.status-badge {
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.status-active { background: var(--active-bg); color: var(--active); }
+.status-pause { background: var(--warning-bg); color: var(--warning); }
+.status-closed { background: var(--danger-bg); color: var(--danger); }
+.status-other { background: #EDF2F7; color: #4A5568; }
+
+.card-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.card-meta-item { display: flex; align-items: center; gap: 4px; }
+.card-meta-icon { opacity: .6; }
+
+.card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.card-reg { font-size: 12px; color: var(--text-muted); font-family: monospace; }
+
+.risk-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.risk-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.risk-low { background: #2E7D32; }
+.risk-medium { background: #F57F17; }
+.risk-high { background: #E65100; }
+.risk-very-high { background: #B71C1C; }
+
+/* ============================================================
+   LOAD MORE
+   ============================================================ */
+.load-more-btn {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin-top: 16px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  transition: all .2s;
+}
+.load-more-btn:hover { border-color: var(--primary); background: var(--primary-xlight); }
+
+/* ============================================================
+   LOADING / SKELETON
+   ============================================================ */
+.loading-spinner {
+  text-align: center;
+  padding: 32px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.spinner {
+  display: inline-block;
+  width: 28px; height: 28px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin-bottom: 10px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.no-results {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+}
+.no-results-icon { font-size: 48px; margin-bottom: 12px; }
+
+/* ============================================================
+   MODAL / DETAIL OVERLAY
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn .2s;
+}
+.modal-overlay.open { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-sheet {
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 720px;
+  max-height: 94vh;
+  overflow-y: auto;
+  animation: slideUp .25s ease-out;
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+}
+@keyframes slideUp { from { transform: translateY(60px); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+
+.modal-handle {
+  width: 40px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  z-index: 10;
+}
+.modal-title { flex: 1; }
+.modal-name { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 4px; }
+.modal-close {
+  width: 32px; height: 32px;
+  background: var(--bg);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: background .2s;
+}
+.modal-close:hover { background: var(--border); }
+
+.modal-body { padding: 16px 20px; }
+
+/* Info grid */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.info-item { }
+.info-label { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .3px; }
+.info-value { font-size: 14px; font-weight: 600; color: var(--text); }
+.info-value.mono { font-family: monospace; font-size: 13px; }
+
+/* Financial grid */
+.financial-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.fin-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.fin-label { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+.fin-value { font-size: 15px; font-weight: 700; color: var(--text); }
+.fin-value.positive { color: #1B6B2E; }
+.fin-value.negative { color: var(--danger); }
+.fin-value.na { color: var(--text-muted); font-size: 13px; font-weight: 400; }
+
+/* Risk gauge */
+.risk-section {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.risk-title { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: .3px; }
+.risk-gauge-wrap { display: flex; align-items: center; gap: 12px; }
+.risk-gauge {
+  flex: 1;
+  height: 10px;
+  background: #E2E8F0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.risk-gauge-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width .5s ease;
+}
+.risk-score-label { font-size: 22px; font-weight: 800; min-width: 36px; text-align: right; }
+.risk-description { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+/* Action buttons */
+.modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-primary {
+  flex: 1;
+  padding: 12px 16px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  transition: background .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-primary:hover { background: var(--primary-light); }
+.btn-secondary {
+  padding: 12px 16px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+/* AI Panel */
+.ai-panel { margin-top: 16px; }
+.ai-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #1B3A6B, #2952A3);
+  color: #fff;
+  border-radius: var(--radius) var(--radius) 0 0;
+  cursor: pointer;
+}
+.ai-panel-title { font-size: 14px; font-weight: 600; flex: 1; }
+.ai-badge { font-size: 10px; background: rgba(255,255,255,.2); padding: 2px 8px; border-radius: 10px; }
+.ai-panel-body {
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 14px;
+  display: none;
+}
+.ai-panel-body.open { display: block; }
+
+.ai-result {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  max-height: 300px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  display: none;
+}
+.ai-result.show { display: block; }
+
+.ai-loading { text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px; display: none; }
+.ai-loading.show { display: block; }
+
+.ai-chat-row { display: flex; gap: 8px; margin-top: 10px; }
+.ai-chat-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--card);
+}
+.ai-chat-input:focus { outline: none; border-color: var(--primary); }
+.ai-chat-send {
+  padding: 10px 16px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   ADMIN PANEL
+   ============================================================ */
+.admin-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  z-index: 300;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.admin-overlay.open { display: flex; }
+.admin-panel {
+  background: var(--card);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.admin-header {
+  background: linear-gradient(135deg, #1B3A6B, #2952A3);
+  color: #fff;
+  padding: 16px 20px;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  align-items: center;
+}
+.admin-title { flex: 1; font-size: 17px; font-weight: 700; }
+.admin-close {
+  width: 30px; height: 30px;
+  background: rgba(255,255,255,.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: #fff;
+}
+.admin-body { padding: 16px 20px; }
+.admin-login { padding: 20px; text-align: center; }
+.admin-login-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+.admin-login-input {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.admin-login-input:focus { outline: none; border-color: var(--primary); }
+.admin-login-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+}
+.admin-error { color: var(--danger); font-size: 13px; margin-top: 8px; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+.stat-number { font-size: 28px; font-weight: 800; color: var(--primary); }
+.stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.admin-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .3px;
+  margin: 16px 0 8px;
+}
+.top-query-list { display: flex; flex-direction: column; gap: 6px; }
+.top-query-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.top-query-rank { color: var(--text-muted); width: 20px; text-align: center; }
+.top-query-text { flex: 1; }
+.top-query-count {
+  background: var(--primary-xlight);
+  color: var(--primary);
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Bar chart */
+.bar-chart { display: flex; flex-direction: column; gap: 4px; }
+.bar-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.bar-label { width: 80px; text-align: right; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width .5s; }
+.bar-count { width: 40px; text-align: right; font-weight: 600; color: var(--text); }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #1A202C;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-size: 13px;
+  z-index: 500;
+  opacity: 0;
+  transition: all .3s;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============================================================
+   SECTION DIVIDERS
+   ============================================================ */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+.hidden { display: none !important; }
+.text-muted { color: var(--text-muted); }
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+  margin-left: 6px;
+  transition: all .2s;
+}
+.copy-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (min-width: 600px) {
+  .info-grid { grid-template-columns: repeat(3, 1fr); }
+  .financial-grid { grid-template-columns: repeat(4, 1fr); }
+  .stats-grid { grid-template-columns: repeat(4, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- Config warning banner -->
+<div id="config-banner">
+  ⚠️ ยังไม่ได้ตั้งค่า Supabase — กรุณาแก้ไข <strong>SUPABASE_URL</strong> และ <strong>SUPABASE_ANON_KEY</strong> ในไฟล์ index.html
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-logo" id="logo-btn" title="คลิก 5 ครั้งเพื่อเปิด Admin">🏛️</div>
+    <div class="header-titles">
+      <div class="header-title">ระบบค้นหาข้อมูลนิติบุคคล</div>
+      <div class="header-subtitle">กรมพัฒนาธุรกิจการค้า กระทรวงพาณิชย์</div>
+    </div>
+    <div class="header-badge">1,019,360 บริษัท</div>
+  </div>
+</header>
+
+<!-- Search Section -->
+<div class="search-section">
+  <div class="search-section-inner">
+    <div class="search-tabs">
+      <button class="search-tab active" data-type="name">🏢 ชื่อบริษัท</button>
+      <button class="search-tab" data-type="reg_number">🔢 เลขทะเบียน</button>
+      <button class="search-tab" data-type="province">📍 จังหวัด</button>
+      <button class="search-tab" data-type="status">📋 สถานะ</button>
+    </div>
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <input type="text" class="search-input" id="search-input"
+          placeholder="พิมพ์ชื่อบริษัท..." autocomplete="off"
+          inputmode="search">
+        <button class="search-clear" id="search-clear">✕</button>
+      </div>
+      <button class="search-btn" id="search-btn">ค้นหา</button>
+    </div>
+    <div class="filter-row">
+      <select class="filter-select" id="filter-province">
+        <option value="">📍 ทุกจังหวัด</option>
+      </select>
+      <select class="filter-select" id="filter-status">
+        <option value="">📋 ทุกสถานะ</option>
+        <option value="ยังดำเนินกิจการอยู่">ยังดำเนินกิจการอยู่</option>
+        <option value="หยุดประกอบกิจการชั่วคราว">หยุดประกอบกิจการชั่วคราว</option>
+        <option value="ยกเลิกการจดทะเบียน">ยกเลิกการจดทะเบียน</option>
+        <option value="เลิกกิจการ">เลิกกิจการ</option>
+        <option value="ชำระบัญชี">ชำระบัญชี</option>
+        <option value="ถูกถอนทะเบียน">ถูกถอนทะเบียน</option>
+      </select>
+      <select class="filter-select" id="filter-entity">
+        <option value="">🏢 ทุกประเภท</option>
+        <option value="บริษัทจำกัด">บริษัทจำกัด</option>
+        <option value="ห้างหุ้นส่วนจำกัด">ห้างหุ้นส่วนจำกัด</option>
+        <option value="กิจการร่วมค้า">กิจการร่วมค้า</option>
+        <option value="ห้างหุ้นส่วนสามัญนิติบุคคล">ห้างหุ้นส่วนสามัญ</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Main content -->
+<main class="main" id="main-content">
+  <!-- Home state -->
+  <div id="home-state" class="home-state">
+    <div class="home-icon">🔍</div>
+    <div class="home-title">ค้นหาข้อมูลนิติบุคคล</div>
+    <div class="home-subtitle">ข้อมูลจากกรมพัฒนาธุรกิจการค้า อัปเดตล่าสุด</div>
+    <div class="home-stats">
+      <div class="home-stat">
+        <div class="home-stat-num">1,019,360</div>
+        <div class="home-stat-label">บริษัททั้งหมด</div>
+      </div>
+      <div class="home-stat">
+        <div class="home-stat-num">77</div>
+        <div class="home-stat-label">จังหวัด</div>
+      </div>
+      <div class="home-stat">
+        <div class="home-stat-num">74%</div>
+        <div class="home-stat-label">มีข้อมูลการเงิน</div>
+      </div>
+    </div>
+    <div class="quick-searches">
+      <div class="quick-label">🔥 ค้นหายอดนิยม</div>
+      <div class="quick-chips" id="quick-chips">
+        <div class="quick-chip" onclick="quickSearch('ปตท')">ปตท</div>
+        <div class="quick-chip" onclick="quickSearch('ซีพี')">ซีพี</div>
+        <div class="quick-chip" onclick="quickSearch('เซ็นทรัล')">เซ็นทรัล</div>
+        <div class="quick-chip" onclick="quickSearch('ไทยเบฟ')">ไทยเบฟ</div>
+        <div class="quick-chip" onclick="quickSearch('ทรู')">ทรู</div>
+        <div class="quick-chip" onclick="quickSearch('ดีแทค')">ดีแทค</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results state -->
+  <div id="results-state" class="hidden">
+    <div class="results-header">
+      <div class="results-count" id="results-count"></div>
+    </div>
+    <div class="company-list" id="company-list"></div>
+    <div id="load-more-wrap"></div>
+  </div>
+
+  <!-- Loading state -->
+  <div id="loading-state" class="hidden loading-spinner">
+    <div class="spinner"></div>
+    <div>กำลังค้นหา...</div>
+  </div>
+
+  <!-- No results -->
+  <div id="no-results-state" class="hidden no-results">
+    <div class="no-results-icon">🔍</div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:8px;">ไม่พบข้อมูล</div>
+    <div class="text-muted" style="font-size:13px;">ลองค้นหาด้วยคำอื่น หรือตรวจสอบการสะกด</div>
+  </div>
+</main>
+
+<!-- ============================================================
+     COMPANY DETAIL MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal-sheet" id="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">
+        <div class="modal-name" id="modal-name"></div>
+        <div id="modal-status-badge"></div>
+      </div>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Registration number -->
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);">เลขทะเบียนนิติบุคคล</div>
+          <div style="font-size:16px;font-weight:700;font-family:monospace;letter-spacing:1px;" id="modal-reg"></div>
+        </div>
+        <button class="btn-secondary" onclick="copyReg()" style="padding:6px 14px;font-size:12px;">📋 คัดลอก</button>
+      </div>
+
+      <!-- Info grid -->
+      <div class="section-label">ข้อมูลทั่วไป</div>
+      <div class="info-grid" style="margin-bottom:14px;">
+        <div class="info-item">
+          <div class="info-label">ประเภทนิติบุคคล</div>
+          <div class="info-value" id="modal-entity-type">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">จังหวัด</div>
+          <div class="info-value" id="modal-province">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">ประเภทธุรกิจ</div>
+          <div class="info-value" id="modal-business-type" style="font-size:13px;">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">รหัสธุรกิจ (SIC)</div>
+          <div class="info-value mono" id="modal-business-code">-</div>
+        </div>
+      </div>
+
+      <!-- Financial data -->
+      <div class="section-label">ข้อมูลทางการเงิน</div>
+      <div class="financial-grid">
+        <div class="fin-card">
+          <div class="fin-label">ทุนจดทะเบียน</div>
+          <div class="fin-value" id="fin-capital">-</div>
+        </div>
+        <div class="fin-card">
+          <div class="fin-label">รายได้รวม</div>
+          <div class="fin-value" id="fin-revenue">-</div>
+        </div>
+        <div class="fin-card">
+          <div class="fin-label">กำไร (ขาดทุน) สุทธิ</div>
+          <div class="fin-value" id="fin-profit">-</div>
+        </div>
+        <div class="fin-card">
+          <div class="fin-label">สินทรัพย์รวม</div>
+          <div class="fin-value" id="fin-assets">-</div>
+        </div>
+      </div>
+
+      <!-- Risk Score -->
+      <div class="risk-section">
+        <div class="risk-title">⚡ คะแนนความเสี่ยง</div>
+        <div class="risk-gauge-wrap">
+          <div class="risk-gauge">
+            <div class="risk-gauge-fill" id="risk-gauge-fill"></div>
+          </div>
+          <div class="risk-score-label" id="risk-score-label">-</div>
+        </div>
+        <div class="risk-description" id="risk-description"></div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="modal-actions" style="margin-bottom:16px;">
+        <button class="btn-primary" onclick="openAiAnalysis()">
+          🤖 วิเคราะห์ด้วย AI
+        </button>
+        <button class="btn-secondary" onclick="shareCompany()">
+          📤 แชร์
+        </button>
+        <button class="btn-secondary" onclick="openDBD()">
+          🌐 DBD
+        </button>
+      </div>
+
+      <!-- AI Panel -->
+      <div class="ai-panel" id="ai-panel">
+        <div class="ai-panel-header" onclick="toggleAiPanel()">
+          <div>🤖</div>
+          <div class="ai-panel-title">AI วิเคราะห์บริษัท</div>
+          <div class="ai-badge">Claude AI</div>
+          <div id="ai-panel-arrow">▼</div>
+        </div>
+        <div class="ai-panel-body" id="ai-panel-body">
+          <div class="ai-loading" id="ai-loading">
+            <div class="spinner" style="width:20px;height:20px;border-width:2px;"></div>
+            <div style="margin-top:8px;">กำลังวิเคราะห์...</div>
+          </div>
+          <div class="ai-result" id="ai-result"></div>
+          <div class="section-label" style="margin-top:8px;">💬 ถามเพิ่มเติม</div>
+          <div class="ai-chat-row">
+            <input type="text" class="ai-chat-input" id="ai-chat-input"
+              placeholder="เช่น: ทุนพอไหม? เสี่ยงแค่ไหน?"
+              onkeydown="if(event.key==='Enter') sendAiChat()">
+            <button class="ai-chat-send" onclick="sendAiChat()">ส่ง</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     ADMIN PANEL
+     ============================================================ -->
+<div class="admin-overlay" id="admin-overlay">
+  <div class="admin-panel">
+    <div class="admin-header">
+      <div class="admin-title">📊 แดชบอร์ดผู้ดูแลระบบ</div>
+      <button class="admin-close" onclick="closeAdmin()">✕</button>
+    </div>
+    <div class="admin-body" id="admin-body">
+      <!-- Login form -->
+      <div class="admin-login" id="admin-login">
+        <div class="admin-login-title">🔐 เข้าสู่ระบบผู้ดูแล</div>
+        <input type="password" class="admin-login-input" id="admin-password"
+          placeholder="รหัสผ่าน" onkeydown="if(event.key==='Enter') adminLogin()">
+        <button class="admin-login-btn" onclick="adminLogin()">เข้าสู่ระบบ</button>
+        <div class="admin-error" id="admin-error"></div>
+      </div>
+      <!-- Stats dashboard (shown after login) -->
+      <div id="admin-stats" class="hidden">
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="admin-section-title">🔥 คำค้นหายอดนิยม (30 วัน)</div>
+        <div class="top-query-list" id="top-queries-list"></div>
+        <div class="admin-section-title">📊 การค้นหาตามประเภท (7 วัน)</div>
+        <div class="bar-chart" id="search-type-chart"></div>
+        <div class="admin-section-title">📅 การค้นหาย้อนหลัง 14 วัน</div>
+        <div class="bar-chart" id="daily-chart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ============================================================
+// ⚙️  CONFIG — แก้ไขค่าเหล่านี้ให้ตรงกับ Supabase ของคุณ
+// ============================================================
+const SUPABASE_URL      = 'https://YOUR_PROJECT.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+const ANALYZE_FN_URL    = SUPABASE_URL + '/functions/v1/analyze';
+const ADMIN_PASSWORD    = 'admin1234';  // เปลี่ยนรหัสผ่านก่อนใช้งาน
+
+// ============================================================
+// INIT
+// ============================================================
+let supabase;
+let currentSearchType = 'name';
+let currentQuery = '';
+let currentOffset = 0;
+let totalCount = 0;
+let isLoading = false;
+let currentCompany = null;
+let logoClickCount = 0;
+let logoClickTimer;
+
+const PAGE_SIZE = 20;
+
+window.addEventListener('DOMContentLoaded', () => {
+  // Check config
+  if (SUPABASE_URL.includes('YOUR_PROJECT')) {
+    document.getElementById('config-banner').style.display = 'block';
+    return;
+  }
+
+  try {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch(e) {
+    document.getElementById('config-banner').style.display = 'block';
+    document.getElementById('config-banner').textContent =
+      '❌ เกิดข้อผิดพลาด: ' + e.message;
+    return;
+  }
+
+  populateProvinces();
+  bindEvents();
+
+  // Handle URL search params (for sharing)
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('q')) {
+    document.getElementById('search-input').value = params.get('q');
+    doSearch();
+  }
+  if (params.get('reg')) {
+    switchTab('reg_number');
+    document.getElementById('search-input').value = params.get('reg');
+    doSearch();
+  }
+});
+
+// ============================================================
+// PROVINCES
+// ============================================================
+const PROVINCES = [
+  'กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร',
+  'ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท',
+  'ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง',
+  'ตราด','ตาก','นครนายก','นครปฐม','นครพนม',
+  'นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส',
+  'น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์',
+  'ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา',
+  'พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์',
+  'แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน',
+  'ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง',
+  'ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย',
+  'ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ',
+  'สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี',
+  'สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย',
+  'หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์',
+  'อุทัยธานี','อุบลราชธานี','บึงกาฬ'
+];
+
+function populateProvinces() {
+  const sel = document.getElementById('filter-province');
+  [...new Set(PROVINCES)].sort().forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p; opt.textContent = p;
+    sel.appendChild(opt);
+  });
+}
+
+// ============================================================
+// EVENT BINDING
+// ============================================================
+function bindEvents() {
+  // Search tabs
+  document.querySelectorAll('.search-tab').forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.type));
+  });
+
+  // Search input
+  const input = document.getElementById('search-input');
+  input.addEventListener('input', () => {
+    document.getElementById('search-clear').style.display =
+      input.value ? 'block' : 'none';
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  document.getElementById('search-clear').addEventListener('click', () => {
+    input.value = '';
+    document.getElementById('search-clear').style.display = 'none';
+    showHome();
+  });
+
+  document.getElementById('search-btn').addEventListener('click', doSearch);
+
+  // Filters trigger search
+  ['filter-province','filter-status','filter-entity'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      if (currentQuery) doSearch();
+    });
+  });
+
+  // Modal close
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('detail-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('detail-modal')) closeModal();
+  });
+
+  // Admin logo click (5x)
+  document.getElementById('logo-btn').addEventListener('click', () => {
+    logoClickCount++;
+    clearTimeout(logoClickTimer);
+    logoClickTimer = setTimeout(() => logoClickCount = 0, 2000);
+    if (logoClickCount >= 5) {
+      logoClickCount = 0;
+      openAdmin();
+    }
+  });
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(type) {
+  currentSearchType = type;
+  document.querySelectorAll('.search-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.type === type);
+  });
+  const input = document.getElementById('search-input');
+  const placeholders = {
+    name: 'พิมพ์ชื่อบริษัท...',
+    reg_number: 'เลขทะเบียน 13 หลัก...',
+    province: 'ชื่อจังหวัด...',
+    status: 'สถานะกิจการ...',
+  };
+  input.placeholder = placeholders[type] || 'ค้นหา...';
+  input.inputMode = type === 'reg_number' ? 'numeric' : 'search';
+  input.focus();
+}
+
+// ============================================================
+// SEARCH
+// ============================================================
+async function doSearch(append = false) {
+  if (!supabase) return;
+
+  const query = document.getElementById('search-input').value.trim();
+  const province = document.getElementById('filter-province').value;
+  const status = document.getElementById('filter-status').value;
+  const entityType = document.getElementById('filter-entity').value;
+
+  if (!query && !province && !status) return;
+
+  if (!append) {
+    currentOffset = 0;
+    currentQuery = query;
+  }
+
+  showState('loading');
+  isLoading = true;
+
+  try {
+    const params = {
+      p_limit: PAGE_SIZE,
+      p_offset: currentOffset,
+    };
+
+    if (currentSearchType === 'name' && query) params.p_name = query;
+    else if (currentSearchType === 'reg_number' && query) params.p_reg = query;
+    else if (currentSearchType === 'province' && query) params.p_province = query;
+    else if (currentSearchType === 'status' && query) params.p_status = query;
+
+    if (province) params.p_province = province;
+    if (status) params.p_status = status;
+    if (entityType) { /* handled in post-filter for now */ }
+
+    const { data, error } = await supabase.rpc('search_companies', params);
+
+    if (error) throw error;
+
+    if (!append) {
+      totalCount = data?.[0]?.total_count || 0;
+    }
+
+    const companies = data || [];
+    renderResults(companies, append);
+    logSearch(query, currentSearchType, companies.length);
+
+    // Update URL for sharing
+    const url = new URL(window.location);
+    if (currentSearchType === 'reg_number' && query) {
+      url.searchParams.set('reg', query);
+      url.searchParams.delete('q');
+    } else if (query) {
+      url.searchParams.set('q', query);
+      url.searchParams.delete('reg');
+    }
+    window.history.replaceState({}, '', url);
+
+  } catch (err) {
+    console.error('Search error:', err);
+    showState('no-results');
+    showToast('เกิดข้อผิดพลาด: ' + (err.message || 'กรุณาลองใหม่'));
+  } finally {
+    isLoading = false;
+  }
+}
+
+function renderResults(companies, append) {
+  const list = document.getElementById('company-list');
+  const countEl = document.getElementById('results-count');
+
+  if (companies.length === 0 && !append) {
+    showState('no-results');
+    return;
+  }
+
+  showState('results');
+  countEl.innerHTML = `พบ <strong>${totalCount.toLocaleString('th-TH')}</strong> บริษัท`;
+
+  const fragment = document.createDocumentFragment();
+  companies.forEach(c => {
+    fragment.appendChild(createCompanyCard(c));
+  });
+
+  if (!append) list.innerHTML = '';
+  list.appendChild(fragment);
+
+  // Load more button
+  currentOffset += companies.length;
+  const loadWrap = document.getElementById('load-more-wrap');
+  if (currentOffset < totalCount) {
+    loadWrap.innerHTML = `
+      <button class="load-more-btn" onclick="loadMore()">
+        ⬇️ โหลดเพิ่ม (เหลือ ${(totalCount - currentOffset).toLocaleString('th-TH')} รายการ)
+      </button>`;
+  } else {
+    loadWrap.innerHTML = '';
+  }
+}
+
+function createCompanyCard(c) {
+  const div = document.createElement('div');
+  div.className = 'company-card';
+  div.onclick = () => openDetail(c);
+
+  const statusClass = getStatusClass(c.status);
+  const riskClass = getRiskClass(c.risk_score);
+  const capitalStr = c.capital ? '฿' + formatMoney(c.capital) : '';
+  const provinceStr = c.province || '';
+
+  div.innerHTML = `
+    <div class="card-header">
+      <div class="card-name">${escHtml(c.name)}</div>
+      <div class="status-badge ${statusClass}">${escHtml(c.status || '-')}</div>
+    </div>
+    <div class="card-meta">
+      ${provinceStr ? `<span class="card-meta-item"><span class="card-meta-icon">📍</span>${escHtml(provinceStr)}</span>` : ''}
+      ${c.entity_type ? `<span class="card-meta-item"><span class="card-meta-icon">🏢</span>${escHtml(c.entity_type)}</span>` : ''}
+      ${capitalStr ? `<span class="card-meta-item"><span class="card-meta-icon">💰</span>${capitalStr}</span>` : ''}
+    </div>
+    <div class="card-footer">
+      <div class="card-reg">${escHtml(c.reg_number)}</div>
+      <div class="risk-mini">
+        <div class="risk-dot ${riskClass}"></div>
+        <span style="color:var(--text-muted)">ความเสี่ยง ${c.risk_level || '-'}</span>
+      </div>
+    </div>`;
+
+  return div;
+}
+
+async function loadMore() {
+  if (isLoading) return;
+  await doSearch(true);
+}
+
+// ============================================================
+// COMPANY DETAIL
+// ============================================================
+function openDetail(company) {
+  currentCompany = company;
+
+  document.getElementById('modal-name').textContent = company.name;
+  document.getElementById('modal-reg').textContent = company.reg_number;
+
+  const statusClass = getStatusClass(company.status);
+  document.getElementById('modal-status-badge').innerHTML =
+    `<span class="status-badge ${statusClass}">${escHtml(company.status || '-')}</span>`;
+
+  document.getElementById('modal-entity-type').textContent = company.entity_type || '-';
+  document.getElementById('modal-province').textContent = company.province || '-';
+  document.getElementById('modal-business-type').textContent = company.business_name || '-';
+  document.getElementById('modal-business-code').textContent = company.business_code || '-';
+
+  // Financial
+  setFinValue('fin-capital', company.capital, false);
+  setFinValue('fin-revenue', company.revenue, false);
+  setFinValue('fin-profit', company.profit, true);
+  setFinValue('fin-assets', company.assets, false);
+
+  // Risk gauge
+  const score = company.risk_score || 0;
+  const gaugeEl = document.getElementById('risk-gauge-fill');
+  const scoreLabel = document.getElementById('risk-score-label');
+  const desc = document.getElementById('risk-description');
+
+  const riskColor = score <= 25 ? '#2E7D32' :
+                    score <= 50 ? '#F57F17' :
+                    score <= 75 ? '#E65100' : '#B71C1C';
+  gaugeEl.style.width = score + '%';
+  gaugeEl.style.background = riskColor;
+  scoreLabel.textContent = score;
+  scoreLabel.style.color = riskColor;
+
+  const riskDescs = {
+    low: 'ความเสี่ยงต่ำ — บริษัทมีสถานะดีและข้อมูลการเงินน่าเชื่อถือ',
+    med: 'ความเสี่ยงปานกลาง — ควรตรวจสอบข้อมูลเพิ่มเติมก่อนตัดสินใจ',
+    high: 'ความเสี่ยงสูง — มีสัญญาณที่ควรระวัง แนะนำตรวจสอบอย่างละเอียด',
+    vhigh: 'ความเสี่ยงสูงมาก — บริษัทหยุดดำเนินการหรืออยู่ในกระบวนการปิดกิจการ',
+  };
+  desc.textContent = score <= 25 ? riskDescs.low :
+                     score <= 50 ? riskDescs.med :
+                     score <= 75 ? riskDescs.high : riskDescs.vhigh;
+
+  // Reset AI panel
+  document.getElementById('ai-panel-body').classList.remove('open');
+  document.getElementById('ai-panel-arrow').textContent = '▼';
+  document.getElementById('ai-result').textContent = '';
+  document.getElementById('ai-result').classList.remove('show');
+  document.getElementById('ai-loading').classList.remove('show');
+
+  document.getElementById('detail-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function setFinValue(id, val, signColor) {
+  const el = document.getElementById(id);
+  if (val === null || val === undefined || val === '') {
+    el.textContent = 'ไม่มีข้อมูล';
+    el.className = 'fin-value na';
+    return;
+  }
+  const n = parseFloat(val);
+  el.textContent = '฿' + formatMoney(n);
+  if (signColor) {
+    el.className = 'fin-value ' + (n >= 0 ? 'positive' : 'negative');
+  } else {
+    el.className = 'fin-value';
+  }
+}
+
+function copyReg() {
+  if (!currentCompany) return;
+  navigator.clipboard.writeText(currentCompany.reg_number)
+    .then(() => showToast('คัดลอกเลขทะเบียนแล้ว ✅'))
+    .catch(() => showToast('ไม่สามารถคัดลอกได้'));
+}
+
+function shareCompany() {
+  if (!currentCompany) return;
+  const url = new URL(window.location.origin + window.location.pathname);
+  url.searchParams.set('reg', currentCompany.reg_number);
+  if (navigator.share) {
+    navigator.share({
+      title: currentCompany.name,
+      text: `ข้อมูลบริษัท: ${currentCompany.name} (${currentCompany.reg_number})`,
+      url: url.toString(),
+    }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(url.toString())
+      .then(() => showToast('คัดลอกลิงก์แล้ว — แชร์ผ่าน LINE ได้เลย'));
+  }
+}
+
+function openDBD() {
+  if (!currentCompany) return;
+  const url = `https://www.dbdsearch.com/?name=${encodeURIComponent(currentCompany.name)}`;
+  window.open(url, '_blank');
+}
+
+// ============================================================
+// AI ANALYSIS
+// ============================================================
+function openAiAnalysis() {
+  const body = document.getElementById('ai-panel-body');
+  body.classList.add('open');
+  document.getElementById('ai-panel-arrow').textContent = '▲';
+  body.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  runAiAnalysis();
+}
+
+function toggleAiPanel() {
+  const body = document.getElementById('ai-panel-body');
+  const isOpen = body.classList.toggle('open');
+  document.getElementById('ai-panel-arrow').textContent = isOpen ? '▲' : '▼';
+  if (isOpen && !document.getElementById('ai-result').classList.contains('show')) {
+    runAiAnalysis();
+  }
+}
+
+async function runAiAnalysis() {
+  if (!currentCompany) return;
+  const loadEl = document.getElementById('ai-loading');
+  const resultEl = document.getElementById('ai-result');
+
+  loadEl.classList.add('show');
+  resultEl.classList.remove('show');
+
+  try {
+    const res = await fetch(ANALYZE_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ company: currentCompany, mode: 'analyze' }),
+    });
+    const data = await res.json();
+    resultEl.textContent = data.result || 'ไม่สามารถวิเคราะห์ได้';
+    resultEl.classList.add('show');
+  } catch(e) {
+    resultEl.textContent = '❌ ไม่สามารถเชื่อมต่อ AI ได้ — ตรวจสอบ ANALYZE_FN_URL และ Anthropic API key';
+    resultEl.classList.add('show');
+  } finally {
+    loadEl.classList.remove('show');
+  }
+}
+
+async function sendAiChat() {
+  if (!currentCompany) return;
+  const input = document.getElementById('ai-chat-input');
+  const question = input.value.trim();
+  if (!question) return;
+
+  const resultEl = document.getElementById('ai-result');
+  const loadEl = document.getElementById('ai-loading');
+
+  input.value = '';
+  loadEl.classList.add('show');
+  resultEl.classList.remove('show');
+
+  try {
+    const res = await fetch(ANALYZE_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ company: currentCompany, question, mode: 'qa' }),
+    });
+    const data = await res.json();
+    resultEl.textContent = '❓ ' + question + '\n\n' + (data.result || 'ไม่สามารถตอบได้');
+    resultEl.classList.add('show');
+  } catch(e) {
+    resultEl.textContent = '❌ ไม่สามารถเชื่อมต่อ AI ได้';
+    resultEl.classList.add('show');
+  } finally {
+    loadEl.classList.remove('show');
+  }
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function openAdmin() {
+  document.getElementById('admin-overlay').classList.add('open');
+  document.getElementById('admin-password').focus();
+}
+
+function closeAdmin() {
+  document.getElementById('admin-overlay').classList.remove('open');
+}
+
+function adminLogin() {
+  const pwd = document.getElementById('admin-password').value;
+  if (pwd === ADMIN_PASSWORD) {
+    document.getElementById('admin-login').classList.add('hidden');
+    document.getElementById('admin-stats').classList.remove('hidden');
+    loadAdminStats();
+  } else {
+    document.getElementById('admin-error').textContent = '❌ รหัสผ่านไม่ถูกต้อง';
+    document.getElementById('admin-password').value = '';
+  }
+}
+
+async function loadAdminStats() {
+  try {
+    const { data, error } = await supabase.rpc('get_admin_stats');
+    if (error) throw error;
+
+    const stats = typeof data === 'string' ? JSON.parse(data) : data;
+
+    // Stats grid
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-number">${(stats.total_searches_today || 0).toLocaleString('th-TH')}</div>
+        <div class="stat-label">การค้นหาวันนี้</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">${(stats.total_searches_week || 0).toLocaleString('th-TH')}</div>
+        <div class="stat-label">7 วันที่ผ่านมา</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">${(stats.total_searches_all || 0).toLocaleString('th-TH')}</div>
+        <div class="stat-label">รวมทั้งหมด</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">${(stats.ai_analysis_count || 0).toLocaleString('th-TH')}</div>
+        <div class="stat-label">AI วิเคราะห์ (7 วัน)</div>
+      </div>`;
+
+    // Top queries
+    const queries = stats.top_queries || [];
+    document.getElementById('top-queries-list').innerHTML = queries.length
+      ? queries.map((q, i) => `
+          <div class="top-query-item">
+            <div class="top-query-rank">${i + 1}</div>
+            <div class="top-query-text">${escHtml(q.query)}</div>
+            <div class="top-query-count">${q.cnt} ครั้ง</div>
+          </div>`).join('')
+      : '<div style="color:var(--text-muted);font-size:13px;padding:8px;">ยังไม่มีข้อมูล</div>';
+
+    // Search type chart
+    const types = stats.searches_by_type || [];
+    const maxType = Math.max(...types.map(t => t.cnt), 1);
+    const typeLabels = { name: 'ชื่อบริษัท', reg_number: 'เลขทะเบียน', province: 'จังหวัด', status: 'สถานะ' };
+    document.getElementById('search-type-chart').innerHTML = types.map(t => `
+      <div class="bar-item">
+        <div class="bar-label">${escHtml(typeLabels[t.search_type] || t.search_type)}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${Math.round(t.cnt * 100 / maxType)}%"></div>
+        </div>
+        <div class="bar-count">${t.cnt}</div>
+      </div>`).join('') || '<div style="color:var(--text-muted);font-size:13px;">ยังไม่มีข้อมูล</div>';
+
+    // Daily chart
+    const days = stats.searches_by_day || [];
+    const maxDay = Math.max(...days.map(d => d.cnt), 1);
+    document.getElementById('daily-chart').innerHTML = days.slice(-14).map(d => `
+      <div class="bar-item">
+        <div class="bar-label">${d.day ? d.day.substring(5) : ''}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${Math.round(d.cnt * 100 / maxDay)}%"></div>
+        </div>
+        <div class="bar-count">${d.cnt}</div>
+      </div>`).join('') || '<div style="color:var(--text-muted);font-size:13px;">ยังไม่มีข้อมูล</div>';
+
+  } catch(e) {
+    console.error('Admin stats error:', e);
+  }
+}
+
+// ============================================================
+// LOGGING
+// ============================================================
+async function logSearch(query, type, count) {
+  if (!supabase || !query) return;
+  try {
+    await supabase.from('search_logs').insert({
+      query,
+      search_type: type,
+      results_count: count,
+      session_id: getSessionId(),
+    });
+  } catch(e) { /* silent */ }
+}
+
+function getSessionId() {
+  let sid = sessionStorage.getItem('_sid');
+  if (!sid) {
+    sid = Math.random().toString(36).substring(2);
+    sessionStorage.setItem('_sid', sid);
+  }
+  return sid;
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function showState(state) {
+  ['home','results','loading','no-results'].forEach(s => {
+    document.getElementById(s + '-state').classList.toggle('hidden', s !== state);
+  });
+}
+
+function showHome() {
+  showState('home');
+  currentQuery = '';
+  currentOffset = 0;
+  const url = new URL(window.location);
+  url.searchParams.delete('q');
+  url.searchParams.delete('reg');
+  window.history.replaceState({}, '', url);
+}
+
+function showToast(msg, duration = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function quickSearch(term) {
+  document.getElementById('search-input').value = term;
+  document.getElementById('search-clear').style.display = 'block';
+  switchTab('name');
+  doSearch();
+}
+
+function getStatusClass(status) {
+  if (!status) return 'status-other';
+  if (status.includes('ดำเนินกิจการ')) return 'status-active';
+  if (status.includes('หยุด')) return 'status-pause';
+  if (status.includes('เลิก') || status.includes('ถอน') || status.includes('ยกเลิก') ||
+      status.includes('ชำระบัญชี') || status.includes('ล้มละลาย')) return 'status-closed';
+  return 'status-other';
+}
+
+function getRiskClass(score) {
+  if (score <= 25) return 'risk-low';
+  if (score <= 50) return 'risk-medium';
+  if (score <= 75) return 'risk-high';
+  return 'risk-very-high';
+}
+
+function formatMoney(n) {
+  if (n === null || n === undefined) return '-';
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + ' พันล้าน';
+  if (abs >= 1_000_000) return (n / 1_000_000).toFixed(1) + ' ล้าน';
+  if (abs >= 1_000) return (n / 1_000).toFixed(0) + ' พัน';
+  return n.toLocaleString('th-TH');
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>
