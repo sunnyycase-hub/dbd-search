@@ -1646,7 +1646,7 @@ async function loadAdminStats() {
 // LOGGING
 // ============================================================
 async function logSearch(query, type, count) {
-  if (!supabase || !query) return;
+  if (!supabaseClient || !query) return;
   try {
     await supabaseClient.from('search_logs').insert({
       query,
