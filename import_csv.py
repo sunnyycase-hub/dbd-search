@@ -23,7 +23,7 @@ from datetime import datetime
 
 # หา Database URL ได้ที่: Supabase Dashboard > Settings > Database > Connection string
 # เลือก "Transaction pooler" แล้วกรอก password
-DB_URL = "postgresql://postgres.XXXX:YOUR_PASSWORD@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"
+DB_URL = "postgresql://postgres.jffmbfsckkentfnvdkzk:DBDsearch2024!Secure#@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"
 
 # CSV file path
 CSV_FILE = "ID_ 1,019,360 _DBD_.csv"

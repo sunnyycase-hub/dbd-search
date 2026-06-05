@@ -1075,10 +1075,10 @@ input, select, textarea { font-family: inherit; font-size: 15px; }
 // ============================================================
 // ⚙️  CONFIG — แก้ไขค่าเหล่านี้ให้ตรงกับ Supabase ของคุณ
 // ============================================================
-const SUPABASE_URL      = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+const SUPABASE_URL      = 'https://jffmbfsckkentfnvdkzk.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmZm1iZnNja2tlbnRmbnZka3prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MTE2ODAsImV4cCI6MjA5NjE4NzY4MH0.9oYVxjgG-aMCNlQlDJRKHYheZXyKeJillFGo5rrmhEo';
 const ANALYZE_FN_URL    = SUPABASE_URL + '/functions/v1/analyze';
-const ADMIN_PASSWORD    = 'admin1234';  // เปลี่ยนรหัสผ่านก่อนใช้งาน
+const ADMIN_PASSWORD    = 'DBDadmin2024!';
 
 // ============================================================
 // INIT
@@ -1097,7 +1097,7 @@ const PAGE_SIZE = 20;
 
 window.addEventListener('DOMContentLoaded', () => {
   // Check config
-  if (SUPABASE_URL.includes('YOUR_PROJECT')) {
+  if (!SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT')) {
     document.getElementById('config-banner').style.display = 'block';
     return;
   }
