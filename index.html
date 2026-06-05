@@ -1083,7 +1083,7 @@ const ADMIN_PASSWORD    = 'DBDadmin2024!';
 // ============================================================
 // INIT
 // ============================================================
-let supabase;
+let supabaseClient;
 let currentSearchType = 'name';
 let currentQuery = '';
 let currentOffset = 0;
@@ -1103,7 +1103,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   try {
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   } catch(e) {
     document.getElementById('config-banner').style.display = 'block';
     document.getElementById('config-banner').textContent =
@@ -1234,7 +1234,7 @@ function switchTab(type) {
 // SEARCH
 // ============================================================
 async function doSearch(append = false) {
-  if (!supabase) return;
+  if (!supabaseClient) return;
 
   const query = document.getElementById('search-input').value.trim();
   const province = document.getElementById('filter-province').value;
@@ -1266,7 +1266,7 @@ async function doSearch(append = false) {
     if (status) params.p_status = status;
     if (entityType) { /* handled in post-filter for now */ }
 
-    const { data, error } = await supabase.rpc('search_companies', params);
+    const { data, error } = await supabaseClient.rpc('search_companies', params);
 
     if (error) throw error;
 
@@ -1577,7 +1577,7 @@ function adminLogin() {
 
 async function loadAdminStats() {
   try {
-    const { data, error } = await supabase.rpc('get_admin_stats');
+    const { data, error } = await supabaseClient.rpc('get_admin_stats');
     if (error) throw error;
 
     const stats = typeof data === 'string' ? JSON.parse(data) : data;
@@ -1648,7 +1648,7 @@ async function loadAdminStats() {
 async function logSearch(query, type, count) {
   if (!supabase || !query) return;
   try {
-    await supabase.from('search_logs').insert({
+    await supabaseClient.from('search_logs').insert({
       query,
       search_type: type,
       results_count: count,
